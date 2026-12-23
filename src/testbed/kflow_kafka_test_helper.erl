@@ -80,14 +80,14 @@ produce({Topic, Partition}, Key, Value, Headers) ->
 
 create_topic(Name, NumPartitions) ->
   ?log(info, "Creating Kafka topic: ~p", [Name]),
-  ConfigEntries = [ {config_name, "max.message.bytes"}
-                  , {config_value, "20485760"} % ~20 MB
+  ConfigEntries = [ {name, "max.message.bytes"}
+                  , {value, "20485760"} % ~20 MB
                   ],
-  TopicFields = [ {topic, Name}
+  TopicFields = [ {name, Name}
                 , {num_partitions, NumPartitions}
                 , {replication_factor, 1}
-                , {replica_assignment, []}
-                , {config_entries, [ConfigEntries]}
+                , {assignments, []}
+                , {configs, [ConfigEntries]}
                 ],
   Req = kpro_req_lib:create_topics( 0
                                   , [TopicFields]
@@ -99,7 +99,7 @@ create_topic(Name, NumPartitions) ->
            try
              {ok, Result} = kpro:request_sync(Conn, Req, 1000),
              ?log(info, "KPRO response: ~p", [Result]),
-             #{topic_errors := [#{error_code := TopicError}]} = Result#kpro_rsp.msg,
+             #{topics := [#{error_code := TopicError}]} = Result#kpro_rsp.msg,
              case TopicError of
                no_error -> ok;
                topic_already_exists -> ok
@@ -112,9 +112,9 @@ create_topic(Name, NumPartitions) ->
 
 -spec get_acked_offsets(brod:group_id()) -> #{brod:partition() => brod:offset()}.
 get_acked_offsets(GroupId) ->
-  {ok, [#{partition_responses := Resp}]} =
+  {ok, [#{partitions := Resp}]} =
     brod:fetch_committed_offsets(?test_client, GroupId),
-  Fun = fun(#{partition := P, offset := O}, Acc) ->
+  Fun = fun(#{partition_index := P, committed_offset := O}, Acc) ->
             Acc #{P => O}
         end,
   lists:foldl(Fun, #{}, Resp).
