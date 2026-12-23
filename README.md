@@ -70,7 +70,7 @@ _For more examples and usage, please refer to the [Docs](https://hexdocs.pm/kflo
 
 ## Development setup
 
-KFlow requires OTP21 or later and `rebar3` present in the
+KFlow requires OTP 26 or later (see `mise.toml` for the pinned Erlang version) and `rebar3` present in the
 `PATH`. Build by running
 
 ```sh

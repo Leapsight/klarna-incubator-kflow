@@ -18,9 +18,8 @@
 %% Given an upstream event `UPSTREAM', find a complementary event that
 %% is emitted at my layer, matching `DOWNSTREAM' pattern:
 -define(find_downstream(UPSTREAM, DOWNSTREAM, GUARD, TRACE),
-        snabbkaffe:find_pairs( _Strict = true
-                               %% Match upstream event:
-                             , fun(__A) -> __A =:= (UPSTREAM) end
+        snabbkaffe:find_pairs( %% Match upstream event:
+                               fun(__A) -> __A =:= (UPSTREAM) end
                                %% Match my event:
                              , fun(__A) ->
                                    case __A of
@@ -31,7 +30,7 @@
                                    end
                                end
                                %% Guard:
-                               , (GUARD)
+                             , (GUARD)
                              , (TRACE)
                              )).
 
@@ -133,8 +132,8 @@ message_order(PipeDefn, Trace) ->
   true.
 
 init_terminate(Trace) ->
-  ?strict_causality( #{?snk_kind := kflow_test_init, id := Id}
-                   , #{?snk_kind := kflow_test_terminate, id := Id}
+  ?strict_causality( #{?snk_kind := kflow_test_init, id := _Id}
+                   , #{?snk_kind := kflow_test_terminate, id := _Id}
                    , Trace
                    ).
 
@@ -190,7 +189,7 @@ do_check_message_conservation( [{FilterBehavior, kflow_test_filter, Config}|Rest
       %% The message was eliminated, check that the downstream nodes
       %% didn't get it. Check that only the current layer's message
       %% got matched:
-      ?assertMatch( [{singleton, _}]
+      ?assertMatch( [{unmatched_cause, _}]
                   , ?find_downstream( MyMsg
                                     , #{ offset := Offset
                                        , id     := Id1

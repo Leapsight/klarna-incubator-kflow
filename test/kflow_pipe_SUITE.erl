@@ -146,7 +146,8 @@ t_flush_on_crash(Config) when is_list(Config) ->
        MRef = monitor(process, Pipe),
        catch feed_pipe(Feed, Messages),
        receive
-         {'DOWN', MRef, process, Pipe, _} -> ok
+         {'DOWN', MRef, process, Pipe, Reason} ->
+           ?assertEqual(kflow_pipe_crash, Reason)
        after 10000 ->
            error(would_not_die)
        end
@@ -285,13 +286,12 @@ throughput_bench() ->
      end,
      %% Check stage:
      fun(_, Trace) ->
-         [{pair, #{ts := T1}, #{ts := T2}}] =
-           ?find_pairs( true
-                      , #{?snk_kind := start_benchmark}
+         [{pair, #{?snk_meta := #{time := T1}}, #{?snk_meta := #{time := T2}}}] =
+           ?find_pairs( #{?snk_kind := start_benchmark}
                       , #{?snk_kind := complete}
                       , Trace
                       ),
-         DT = erlang:convert_time_unit(T2 - T1, native, millisecond),
+         DT = max(1, erlang:convert_time_unit(T2 - T1, microsecond, millisecond)),
          MPS = NMessages/DT,
          snabbkaffe:push_stat(throughput, NumNodes + 1, MPS*1000),
          true
