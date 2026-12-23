@@ -29,32 +29,20 @@ services:
       SASL_SSL_PORT: 9094
       ADVERTISED_HOSTNAME: localhost
 
-  minio:
-    image: minio/minio
+  # S3-compatible gateway with a POSIX backend: every directory under
+  # /export is a bucket, and every object is a plain file. The test
+  # suite reads the uploaded objects directly from ${LOCATION}.
+  # Buckets are created as directories by init_per_suite.
+  # Metadata (such as the ETags of multipart upload parts) goes to a
+  # sidecar directory inside the container: bind mounts on macOS do
+  # not support xattrs, and --nometa breaks CompleteMultipartUpload.
+  s3:
+    image: versity/versitygw:v1.12.0
     ports:
-      - 9000:9000
+      - 9000:7070
     environment:
-      - "MINIO_ACCESS_KEY=alice"
-      - "MINIO_SECRET_KEY=12345678"
+      - "ROOT_ACCESS_KEY=alice"
+      - "ROOT_SECRET_KEY=12345678"
     volumes:
       - "${LOCATION}:/export"
-    command: server /export
-
-  # This ensures that "bucket1" and "bucket2" always exist in the S3
-  # test environment:
-  createbuckets:
-    image: minio/mc
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      while true; do
-        /usr/bin/mc config host add myminio http://minio:9000 alice 12345678 && break;
-        sleep 1;
-      done;
-      /usr/bin/mc mb myminio/bucket1;
-      /usr/bin/mc policy public myminio/bucket1;
-      /usr/bin/mc mb myminio/bucket2;
-      /usr/bin/mc policy public myminio/bucket2;
-      exit 0
-      "
+    command: ["--port", ":7070", "posix", "--sidecar", "/tmp", "/export"]

@@ -20,8 +20,12 @@ init_per_suite(Config) ->
   %% Create parent directory as a non-privileged user to prevent
   %% docker from doing it as root:
   file:make_dir(location()),
-  %% Set location for minio container:
-  os:putenv("LOCATION", location() ++ "/s3"),
+  %% Set location for the S3 container. Each directory in it is a
+  %% bucket, so create the buckets here:
+  S3Dir = location() ++ "/s3",
+  file:make_dir(S3Dir),
+  [file:make_dir(filename:join(S3Dir, B)) || B <- ["bucket1", "bucket2"]],
+  os:putenv("LOCATION", S3Dir),
   kflow_kafka_test_helper:init_per_suite(Config).
 
 end_per_suite(_Config) ->
